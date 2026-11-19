@@ -12,6 +12,8 @@ from app.routers.auth import router as auth_router
 from app.routers.attendance import router as attendance_router
 from app.routers.dashboard import router as dashboard_router
 from app.routers.leave import router as leave_router
+from app.routers import employee_dashboard
+from app.routers import payroll
 
 load_dotenv()
 
@@ -30,6 +32,8 @@ app.include_router(auth_router)
 app.include_router(attendance_router)
 app.include_router(dashboard_router)
 app.include_router(leave_router)
+app.include_router(employee_dashboard.router)
+app.include_router(payroll.router)
 
 @app.get("/")
 def home():

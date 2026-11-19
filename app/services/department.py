@@ -10,14 +10,9 @@ from app.schemas.department import (
 
 
 # 1. CREATE DEPARTMENT
-def create_department(
-    db: Session,
-    department_data: DepartmentCreate
-):
+def create_department(db: Session,department_data: DepartmentCreate):
 
-    new_department = Department(
-        **department_data.model_dump()
-    )
+    new_department = Department(**department_data.model_dump())
 
     try:
         db.add(new_department)
