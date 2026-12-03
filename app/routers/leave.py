@@ -108,3 +108,35 @@ def my_leaves(
         db,
         employee_id=current_user.employee_id
     )
+
+
+# 6. EMPLOYEE: CANCEL LEAVE
+@router.put(
+    "/{leave_id}/cancel",
+    response_model=LeaveResponse
+)
+def cancel_my_leave(
+    leave_id: int,
+    current_user=Depends(require_employee),
+    db: Session = Depends(get_db)
+):
+    try:
+        leave = leave_service.cancel_leave(
+            db=db,
+            leave_id=leave_id,
+            employee_id=current_user.employee_id
+        )
+
+        if leave is None:
+            raise HTTPException(
+                status_code=404,
+                detail="Leave request not found"
+            )
+
+        return leave
+
+    except ValueError as error:
+        raise HTTPException(
+            status_code=400,
+            detail=str(error)
+        )

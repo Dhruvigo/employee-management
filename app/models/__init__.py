@@ -4,3 +4,6 @@ from app.models.user import User
 from app.models.attendance import Attendance
 from app.models.leave import Leave
 from app.models.payroll import Payroll
+from app.models.leave_balance import LeaveBalance
+from app.models.holiday import Holiday
+from app.models.notification import Notification

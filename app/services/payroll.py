@@ -162,19 +162,23 @@ def update_payroll_status(
     if not payroll:
         raise ValueError("Payroll not found")
 
-    if payroll.status != "pending":
-        raise ValueError(
-            "Only pending payroll can be approved or rejected"
-        )
-
     if status not in ["approved", "rejected"]:
         raise ValueError("Invalid payroll status")
+
+    # Allow pending and rejected payroll
+    if payroll.status not in ["pending", "rejected"]:
+        raise ValueError(
+            "Only pending or rejected payroll can be updated"
+        )
 
     payroll.status = status
 
     if status == "approved":
         payroll.approved_by = admin_id
         payroll.approved_at = datetime.now(timezone.utc)
+    else:
+        payroll.approved_by = None
+        payroll.approved_at = None
 
     db.commit()
     db.refresh(payroll)

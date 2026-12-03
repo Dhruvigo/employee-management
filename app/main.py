@@ -14,6 +14,10 @@ from app.routers.dashboard import router as dashboard_router
 from app.routers.leave import router as leave_router
 from app.routers import employee_dashboard
 from app.routers import payroll
+from app.routers import payslip
+from app.routers import leave_balance
+from app.routers import holiday
+from app.routers import notification
 
 load_dotenv()
 
@@ -34,6 +38,10 @@ app.include_router(dashboard_router)
 app.include_router(leave_router)
 app.include_router(employee_dashboard.router)
 app.include_router(payroll.router)
+app.include_router(payslip.router)
+app.include_router(leave_balance.router)
+app.include_router(holiday.router)
+app.include_router(notification.router)
 
 @app.get("/")
 def home():

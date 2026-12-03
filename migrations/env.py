@@ -22,7 +22,8 @@ from app.database import Base
 # Import all models so Alembic can detect them
 from app.models.employee import Employee
 from app.models.department import Department
-
+from app.models.holiday import Holiday
+from app.models.notification import Notification
 
 config = context.config
 
