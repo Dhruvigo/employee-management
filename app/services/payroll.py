@@ -13,11 +13,34 @@ from app.schemas.payroll import (
 )
 
 
+def validate_salary_components(
+    basic_salary: Decimal,
+    allowances: Decimal,
+    deductions: Decimal
+):
+    if basic_salary < Decimal("0.00"):
+        raise ValueError("Basic salary cannot be negative")
+
+    if allowances < Decimal("0.00"):
+        raise ValueError("Allowances cannot be negative")
+
+    if deductions < Decimal("0.00"):
+        raise ValueError("Deductions cannot be negative")
+
+    net_salary = basic_salary + allowances - deductions
+
+    if net_salary < Decimal("0.00"):
+        raise ValueError(
+            "Deductions cannot exceed total earnings"
+        )
+
+    return net_salary
+
+
 def create_payroll(
     db: Session,
     payroll_data: PayrollCreate
 ):
-    # Check whether employee exists
     employee = db.query(Employee).filter(
         Employee.id == payroll_data.employee_id
     ).first()
@@ -25,28 +48,25 @@ def create_payroll(
     if not employee:
         raise ValueError("Employee not found")
 
-    # Check whether employee is active
     if employee.status != "active":
-        raise ValueError("Cannot create payroll for inactive employee")
+        raise ValueError(
+            "Cannot create payroll for inactive employee"
+        )
 
-    # Calculate net salary
-    basic_salary = payroll_data.basic_salary
-    allowances = payroll_data.allowances
-    deductions = payroll_data.deductions
-
-    net_salary = basic_salary + allowances - deductions
-
-    if net_salary < Decimal("0.00"):
-        raise ValueError("Deductions cannot exceed total earnings")
+    net_salary = validate_salary_components(
+        payroll_data.basic_salary,
+        payroll_data.allowances,
+        payroll_data.deductions
+    )
 
     try:
         payroll = Payroll(
             employee_id=payroll_data.employee_id,
             month=payroll_data.month,
             year=payroll_data.year,
-            basic_salary=basic_salary,
-            allowances=allowances,
-            deductions=deductions,
+            basic_salary=payroll_data.basic_salary,
+            allowances=payroll_data.allowances,
+            deductions=payroll_data.deductions,
             net_salary=net_salary,
             status="pending"
         )
@@ -128,27 +148,46 @@ def update_payroll(
         exclude_unset=True
     )
 
-    for field, value in update_data.items():
-        if value is not None:
-            setattr(payroll, field, value)
+    # Validate employee if employee_id is being changed
+    if "employee_id" in update_data:
+        employee = db.query(Employee).filter(
+            Employee.id == update_data["employee_id"]
+        ).first()
 
-    # Recalculate net salary
-    payroll.net_salary = (
-        payroll.basic_salary
-        + payroll.allowances
-        - payroll.deductions
-    )
+        if not employee:
+            raise ValueError("Employee not found")
 
-    if payroll.net_salary < Decimal("0.00"):
-        db.rollback()
-        raise ValueError(
-            "Deductions cannot exceed total earnings"
+        if employee.status != "active":
+            raise ValueError(
+                "Cannot assign payroll to inactive employee"
+            )
+
+    try:
+        for field, value in update_data.items():
+            if value is not None:
+                setattr(payroll, field, value)
+
+        # Recalculate net salary
+        payroll.net_salary = validate_salary_components(
+            payroll.basic_salary,
+            payroll.allowances,
+            payroll.deductions
         )
 
-    db.commit()
-    db.refresh(payroll)
+        db.commit()
+        db.refresh(payroll)
 
-    return payroll
+        return payroll
+
+    except IntegrityError:
+        db.rollback()
+        raise ValueError(
+            "Payroll already exists for this employee and month"
+        )
+
+    except ValueError:
+        db.rollback()
+        raise
 
 
 def update_payroll_status(
@@ -165,7 +204,6 @@ def update_payroll_status(
     if status not in ["approved", "rejected"]:
         raise ValueError("Invalid payroll status")
 
-    # Allow pending and rejected payroll
     if payroll.status not in ["pending", "rejected"]:
         raise ValueError(
             "Only pending or rejected payroll can be updated"
@@ -176,14 +214,20 @@ def update_payroll_status(
     if status == "approved":
         payroll.approved_by = admin_id
         payroll.approved_at = datetime.now(timezone.utc)
+
     else:
         payroll.approved_by = None
         payroll.approved_at = None
 
-    db.commit()
-    db.refresh(payroll)
+    try:
+        db.commit()
+        db.refresh(payroll)
 
-    return payroll
+        return payroll
+
+    except Exception:
+        db.rollback()
+        raise
 
 
 def mark_payroll_as_paid(
@@ -203,10 +247,15 @@ def mark_payroll_as_paid(
     payroll.status = "paid"
     payroll.paid_at = datetime.now(timezone.utc)
 
-    db.commit()
-    db.refresh(payroll)
+    try:
+        db.commit()
+        db.refresh(payroll)
 
-    return payroll
+        return payroll
+
+    except Exception:
+        db.rollback()
+        raise
 
 
 def get_employee_payslips(

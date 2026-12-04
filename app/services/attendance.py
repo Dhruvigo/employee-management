@@ -7,7 +7,7 @@ from sqlalchemy.exc import IntegrityError
 
 from app.models.attendance import Attendance
 from app.models.employee import Employee
-from sqlalchemy import func
+from sqlalchemy import func, case
 
 TIMEZONE = ZoneInfo("Asia/Kolkata")
 
@@ -110,22 +110,62 @@ def get_monthly_report(db: Session, year: int, month: int):
 
     records = db.query(
         Attendance.employee_id,
-        Attendance.status,
-        func.count(Attendance.id).label("total_days"),
+        Employee.first_name.label("first_name"),
+        Employee.last_name.label("last_name"),
+        func.count(Attendance.id).label("total_attendance_days"),
+
+        func.sum(
+            case(
+                (Attendance.status == "present", 1),
+                else_=0
+            )
+        ).label("present_days"),
+
+        func.sum(
+            case(
+                (Attendance.status == "half_day", 1),
+                else_=0
+            )
+        ).label("half_days"),
+
+        func.sum(
+            case(
+                (Attendance.status == "late", 1),
+                else_=0
+            )
+        ).label("late_days"),
+
+        func.sum(
+            case(
+                (Attendance.status == "absent", 1),
+                else_=0
+            )
+        ).label("absent_days"),
+
         func.sum(Attendance.total_hours).label("total_hours")
+    ).join(
+        Employee,
+        Employee.id == Attendance.employee_id
     ).filter(
         func.extract("year", Attendance.attendance_date) == year,
         func.extract("month", Attendance.attendance_date) == month
     ).group_by(
         Attendance.employee_id,
-        Attendance.status
+        Employee.first_name,
+        Employee.last_name
+    ).order_by(
+        Attendance.employee_id
     ).all()
 
     return [
         {
             "employee_id": record.employee_id,
-            "status": record.status,
-            "total_days": record.total_days,
+            "employee_name": record.first_name +" " + record.last_name ,
+            "total_attendance_days": record.total_attendance_days,
+            "present_days": int(record.present_days or 0),
+            "half_days": int(record.half_days or 0),
+            "late_days": int(record.late_days or 0),
+            "absent_days": int(record.absent_days or 0),
             "total_hours": float(record.total_hours or 0)
         }
         for record in records

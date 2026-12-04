@@ -24,6 +24,12 @@ from app.models.employee import Employee
 from app.models.department import Department
 from app.models.holiday import Holiday
 from app.models.notification import Notification
+from app.models.leave import Leave
+from app.models.leave_balance import LeaveBalance
+from app.models.payroll import Payroll
+from app.models.attendance import Attendance
+from app.models.employee_document import EmployeeDocument
+from app.models.resignation import Resignation
 
 config = context.config
 

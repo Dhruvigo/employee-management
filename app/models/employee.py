@@ -41,3 +41,5 @@ class Employee(Base):
     department_record = relationship("Department",back_populates="employees")
     
     user = relationship("User",back_populates="employee", uselist=False)
+    
+    documents = relationship("EmployeeDocument",back_populates="employee",cascade="all, delete-orphan")

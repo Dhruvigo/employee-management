@@ -7,3 +7,8 @@ from app.models.payroll import Payroll
 from app.models.leave_balance import LeaveBalance
 from app.models.holiday import Holiday
 from app.models.notification import Notification
+from app.models.employee_document import EmployeeDocument
+from app.models.performance_review import PerformanceReview
+from app.models.resignation import Resignation
+from app.models.salary_structure import SalaryStructure
+from app.models.employee_salary import EmployeeSalary

@@ -4,7 +4,6 @@ from dotenv import load_dotenv
 from fastapi import FastAPI, HTTPException
 from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
-
 from app.database import engine
 from app.routers.employee import router as employee_router
 from app.routers.department import router as department_router
@@ -18,6 +17,12 @@ from app.routers import payslip
 from app.routers import leave_balance
 from app.routers import holiday
 from app.routers import notification
+from app.routers import employee_document
+from app.routers import performance_review
+from app.routers import resignation
+from app.routers import salary_structure
+from app.routers import employee_salary
+
 
 load_dotenv()
 
@@ -42,6 +47,12 @@ app.include_router(payslip.router)
 app.include_router(leave_balance.router)
 app.include_router(holiday.router)
 app.include_router(notification.router)
+app.include_router(employee_document.router)
+app.include_router(performance_review.router)
+app.include_router(employee_dashboard.router)
+app.include_router(resignation.router)
+app.include_router(salary_structure.router)
+app.include_router(employee_salary.router)  
 
 @app.get("/")
 def home():
