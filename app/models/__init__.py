@@ -12,3 +12,4 @@ from app.models.performance_review import PerformanceReview
 from app.models.resignation import Resignation
 from app.models.salary_structure import SalaryStructure
 from app.models.employee_salary import EmployeeSalary
+from app.models.audit_log import AuditLog

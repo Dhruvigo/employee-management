@@ -1,5 +1,8 @@
 from fastapi import APIRouter, Depends, status, HTTPException
 from sqlalchemy.orm import Session
+from sqlalchemy.inspection import inspect as sqlalchemy_inspect
+from datetime import date, datetime
+from decimal import Decimal
 
 from app.database import get_db
 from app.core.dependencies import get_current_user, require_admin
@@ -23,10 +26,35 @@ from app.services.resignation import (
     update_exit_interview_feedback,
 )
 
+from app.services.audit_log import create_audit_log
+
+
 router = APIRouter(
     prefix="/api/resignations",
     tags=["Resignations"],
 )
+
+
+# Convert SQLAlchemy model values into JSON-safe values
+def get_resignation_values(resignation):
+    if resignation is None:
+        return None
+
+    values = {}
+
+    mapper = sqlalchemy_inspect(resignation.__class__)
+
+    for column in mapper.column_attrs:
+        value = getattr(resignation, column.key, None)
+
+        if isinstance(value, (datetime, date)):
+            value = value.isoformat()
+        elif isinstance(value, Decimal):
+            value = str(value)
+
+        values[column.key] = value
+
+    return values
 
 
 # Employee submits resignation
@@ -46,11 +74,24 @@ def submit_resignation(
             detail="User is not linked to an employee record.",
         )
 
-    return create_resignation(
+    resignation = create_resignation(
         db=db,
         employee_id=current_user.employee_id,
         resignation_data=resignation_data,
     )
+
+    create_audit_log(
+        db=db,
+        user_id=getattr(current_user, "id", None),
+        action="CREATE",
+        entity="Resignation",
+        entity_id=resignation.id,
+        description="Employee submitted a resignation.",
+        old_values=None,
+        new_values=get_resignation_values(resignation),
+    )
+
+    return resignation
 
 
 # Employee gets own resignation history
@@ -129,11 +170,26 @@ def edit_resignation(
             detail="You are not allowed to update this resignation.",
         )
 
-    return update_resignation(
+    old_values = get_resignation_values(resignation)
+
+    updated_resignation = update_resignation(
         db=db,
         resignation_id=resignation_id,
         update_data=resignation_data,
     )
+
+    create_audit_log(
+        db=db,
+        user_id=getattr(current_user, "id", None),
+        action="UPDATE",
+        entity="Resignation",
+        entity_id=updated_resignation.id,
+        description="Employee updated resignation details.",
+        old_values=old_values,
+        new_values=get_resignation_values(updated_resignation),
+    )
+
+    return updated_resignation
 
 
 # Admin approves or rejects resignation
@@ -147,12 +203,28 @@ def resignation_decision(
     db: Session = Depends(get_db),
     current_user=Depends(require_admin),
 ):
-    return decide_resignation(
+    resignation = get_resignation_by_id(db, resignation_id)
+    old_values = get_resignation_values(resignation)
+
+    updated_resignation = decide_resignation(
         db=db,
         resignation_id=resignation_id,
         reviewer_id=current_user.id,
         decision=decision,
     )
+
+    create_audit_log(
+        db=db,
+        user_id=getattr(current_user, "id", None),
+        action="UPDATE",
+        entity="Resignation",
+        entity_id=updated_resignation.id,
+        description="Admin approved or rejected a resignation.",
+        old_values=old_values,
+        new_values=get_resignation_values(updated_resignation),
+    )
+
+    return updated_resignation
 
 
 # Employee withdraws pending resignation
@@ -173,10 +245,25 @@ def withdraw_my_resignation(
             detail="You are not allowed to withdraw this resignation.",
         )
 
-    return withdraw_resignation(
+    old_values = get_resignation_values(resignation)
+
+    updated_resignation = withdraw_resignation(
         db=db,
         resignation_id=resignation_id,
     )
+
+    create_audit_log(
+        db=db,
+        user_id=getattr(current_user, "id", None),
+        action="UPDATE",
+        entity="Resignation",
+        entity_id=updated_resignation.id,
+        description="Employee withdrew a resignation.",
+        old_values=old_values,
+        new_values=get_resignation_values(updated_resignation),
+    )
+
+    return updated_resignation
 
 
 # Admin adds exit interview feedback
@@ -190,8 +277,24 @@ def add_exit_interview_feedback(
     db: Session = Depends(get_db),
     current_user=Depends(require_admin),
 ):
-    return update_exit_interview_feedback(
+    resignation = get_resignation_by_id(db, resignation_id)
+    old_values = get_resignation_values(resignation)
+
+    updated_resignation = update_exit_interview_feedback(
         db=db,
         resignation_id=resignation_id,
         feedback=feedback_data.exit_interview_feedback,
     )
+
+    create_audit_log(
+        db=db,
+        user_id=getattr(current_user, "id", None),
+        action="UPDATE",
+        entity="Resignation",
+        entity_id=updated_resignation.id,
+        description="Admin updated exit interview feedback.",
+        old_values=old_values,
+        new_values=get_resignation_values(updated_resignation),
+    )
+
+    return updated_resignation

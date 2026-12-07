@@ -1,4 +1,3 @@
-
 from sqlalchemy import Column, Integer, String, Date, DateTime, Numeric, ForeignKey, UniqueConstraint
 from sqlalchemy.sql import func
 

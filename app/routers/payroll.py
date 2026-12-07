@@ -34,11 +34,77 @@ from app.services.payroll import (
     get_employee_payslips
 )
 
+from app.services.audit_log import create_audit_log
+
 
 router = APIRouter(
     prefix="/api/payroll",
     tags=["Payroll"]
 )
+
+
+# -----------------------------------------
+# HELPER: GET JSON-SAFE PAYROLL VALUES
+# -----------------------------------------
+
+def get_payroll_values(payroll):
+    if not payroll:
+        return None
+
+    fields = [
+        "id",
+        "employee_id",
+        "month",
+        "year",
+        "basic_salary",
+        "allowances",
+        "deductions",
+        "gross_salary",
+        "net_salary",
+        "status",
+        "payment_date",
+        "paid_at",
+    ]
+
+    values = {}
+
+    for field in fields:
+        if hasattr(payroll, field):
+            value = getattr(payroll, field)
+
+            if value is not None and not isinstance(
+                value, (str, int, float, bool)
+            ):
+                value = str(value)
+
+            values[field] = value
+
+    return values
+
+
+# -----------------------------------------
+# HELPER: CREATE PAYROLL AUDIT LOG
+# -----------------------------------------
+
+def log_payroll(
+    db: Session,
+    current_admin: User,
+    action: str,
+    payroll,
+    description: str,
+    old_values=None,
+    new_values=None,
+):
+    create_audit_log(
+        db=db,
+        user_id=current_admin.id,
+        action=action,
+        entity="Payroll",
+        entity_id=payroll.id,
+        description=description,
+        old_values=old_values,
+        new_values=new_values,
+    )
 
 
 # -----------------------------------------
@@ -74,7 +140,18 @@ def create_new_payroll(
     current_admin: User = Depends(require_admin)
 ):
     try:
-        return create_payroll(db, payroll_data)
+        payroll = create_payroll(db, payroll_data)
+
+        log_payroll(
+            db=db,
+            current_admin=current_admin,
+            action="CREATE",
+            payroll=payroll,
+            description="Payroll created",
+            new_values=get_payroll_values(payroll),
+        )
+
+        return payroll
 
     except ValueError as error:
         message = str(error)
@@ -165,11 +242,33 @@ def edit_payroll(
     current_admin: User = Depends(require_admin)
 ):
     try:
-        return update_payroll(
+        existing_payroll = get_payroll_by_id(db, payroll_id)
+
+        if not existing_payroll:
+            raise HTTPException(
+                status_code=404,
+                detail="Payroll not found"
+            )
+
+        old_values = get_payroll_values(existing_payroll)
+
+        payroll = update_payroll(
             db,
             payroll_id,
             payroll_data
         )
+
+        log_payroll(
+            db=db,
+            current_admin=current_admin,
+            action="UPDATE",
+            payroll=payroll,
+            description="Payroll details updated",
+            old_values=old_values,
+            new_values=get_payroll_values(payroll),
+        )
+
+        return payroll
 
     except ValueError as error:
         message = str(error)
@@ -201,12 +300,34 @@ def change_payroll_status(
     current_admin: User = Depends(require_admin)
 ):
     try:
-        return update_payroll_status(
+        existing_payroll = get_payroll_by_id(db, payroll_id)
+
+        if not existing_payroll:
+            raise HTTPException(
+                status_code=404,
+                detail="Payroll not found"
+            )
+
+        old_values = get_payroll_values(existing_payroll)
+
+        payroll = update_payroll_status(
             db=db,
             payroll_id=payroll_id,
             status=status_data.status,
             admin_id=current_admin.id
         )
+
+        log_payroll(
+            db=db,
+            current_admin=current_admin,
+            action="UPDATE",
+            payroll=payroll,
+            description=f"Payroll status changed to {status_data.status}",
+            old_values=old_values,
+            new_values=get_payroll_values(payroll),
+        )
+
+        return payroll
 
     except ValueError as error:
         message = str(error)
@@ -237,10 +358,32 @@ def pay_payroll(
     current_admin: User = Depends(require_admin)
 ):
     try:
-        return mark_payroll_as_paid(
+        existing_payroll = get_payroll_by_id(db, payroll_id)
+
+        if not existing_payroll:
+            raise HTTPException(
+                status_code=404,
+                detail="Payroll not found"
+            )
+
+        old_values = get_payroll_values(existing_payroll)
+
+        payroll = mark_payroll_as_paid(
             db,
             payroll_id
         )
+
+        log_payroll(
+            db=db,
+            current_admin=current_admin,
+            action="UPDATE",
+            payroll=payroll,
+            description="Payroll marked as paid",
+            old_values=old_values,
+            new_values=get_payroll_values(payroll),
+        )
+
+        return payroll
 
     except ValueError as error:
         message = str(error)

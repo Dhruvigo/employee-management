@@ -22,6 +22,7 @@ from app.routers import performance_review
 from app.routers import resignation
 from app.routers import salary_structure
 from app.routers import employee_salary
+from app.routers import audit_log
 
 
 load_dotenv()
@@ -53,6 +54,7 @@ app.include_router(employee_dashboard.router)
 app.include_router(resignation.router)
 app.include_router(salary_structure.router)
 app.include_router(employee_salary.router)  
+app.include_router(audit_log.router)
 
 @app.get("/")
 def home():
