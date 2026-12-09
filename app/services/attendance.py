@@ -1,4 +1,3 @@
-
 from datetime import datetime
 from zoneinfo import ZoneInfo
 
@@ -103,56 +102,69 @@ def get_attendance_records(
         Attendance.attendance_date.desc()
     ).all()
 
-def get_monthly_report(db: Session, year: int, month: int):
-
+def get_monthly_report(
+    db: Session,
+    year: int,
+    month: int,
+    employee_id: int = None,
+):
     if month < 1 or month > 12:
         raise ValueError("Month must be between 1 and 12")
 
-    records = db.query(
+    query = db.query(
         Attendance.employee_id,
         Employee.first_name.label("first_name"),
         Employee.last_name.label("last_name"),
+
         func.count(Attendance.id).label("total_attendance_days"),
 
         func.sum(
             case(
                 (Attendance.status == "present", 1),
-                else_=0
+                else_=0,
             )
         ).label("present_days"),
 
         func.sum(
             case(
                 (Attendance.status == "half_day", 1),
-                else_=0
+                else_=0,
             )
         ).label("half_days"),
 
         func.sum(
             case(
                 (Attendance.status == "late", 1),
-                else_=0
+                else_=0,
             )
         ).label("late_days"),
 
         func.sum(
             case(
                 (Attendance.status == "absent", 1),
-                else_=0
+                else_=0,
             )
         ).label("absent_days"),
 
-        func.sum(Attendance.total_hours).label("total_hours")
+        func.sum(Attendance.total_hours).label("total_hours"),
+
     ).join(
         Employee,
-        Employee.id == Attendance.employee_id
+        Employee.id == Attendance.employee_id,
     ).filter(
         func.extract("year", Attendance.attendance_date) == year,
-        func.extract("month", Attendance.attendance_date) == month
-    ).group_by(
+        func.extract("month", Attendance.attendance_date) == month,
+    )
+
+    if employee_id is not None:
+        query = query.filter(
+            Attendance.employee_id == employee_id
+        )
+
+    records = query.group_by(
         Attendance.employee_id,
         Employee.first_name,
-        Employee.last_name
+        Employee.last_name,
     ).order_by(
         Attendance.employee_id
     ).all()
@@ -160,13 +172,15 @@ def get_monthly_report(db: Session, year: int, month: int):
     return [
         {
             "employee_id": record.employee_id,
-            "employee_name": record.first_name +" " + record.last_name ,
+            "employee_name": (
+                f"{record.first_name} {record.last_name}"
+            ),
             "total_attendance_days": record.total_attendance_days,
             "present_days": int(record.present_days or 0),
             "half_days": int(record.half_days or 0),
             "late_days": int(record.late_days or 0),
             "absent_days": int(record.absent_days or 0),
-            "total_hours": float(record.total_hours or 0)
+            "total_hours": float(record.total_hours or 0),
         }
         for record in records
     ]

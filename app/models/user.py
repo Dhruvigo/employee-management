@@ -24,3 +24,4 @@ class User(Base):
     created_at = Column(DateTime(timezone=True), server_default=func.now())
 
     employee = relationship("Employee", back_populates="user")
+    reports = relationship("Report", back_populates="user")

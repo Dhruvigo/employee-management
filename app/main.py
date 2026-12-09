@@ -23,7 +23,8 @@ from app.routers import resignation
 from app.routers import salary_structure
 from app.routers import employee_salary
 from app.routers import audit_log
-
+from app.routers import report
+from fastapi.middleware.cors import CORSMiddleware
 
 load_dotenv()
 
@@ -33,6 +34,16 @@ app = FastAPI(
         "Employee Management System"
     ),
     version="1.0.0"
+)
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=[
+        "http://localhost:5173",
+        "http://127.0.0.1:5173",
+    ],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
 )
 
 # Register API routers
@@ -50,11 +61,11 @@ app.include_router(holiday.router)
 app.include_router(notification.router)
 app.include_router(employee_document.router)
 app.include_router(performance_review.router)
-app.include_router(employee_dashboard.router)
 app.include_router(resignation.router)
 app.include_router(salary_structure.router)
 app.include_router(employee_salary.router)  
 app.include_router(audit_log.router)
+app.include_router(report.router)
 
 @app.get("/")
 def home():

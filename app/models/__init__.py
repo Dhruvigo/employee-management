@@ -13,3 +13,5 @@ from app.models.resignation import Resignation
 from app.models.salary_structure import SalaryStructure
 from app.models.employee_salary import EmployeeSalary
 from app.models.audit_log import AuditLog
+from app.models.refresh_token import RefreshToken
+from app.models.access_token_blacklist import AccessTokenBlacklist
