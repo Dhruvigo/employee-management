@@ -461,3 +461,131 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* Employee Overview */
+
+.employee-overview-container {
+  width: 100%;
+  margin-top: 10px;
+}
+
+.employee-overview-summary {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: 15px;
+  font-size: 14px;
+  color: #64748b;
+}
+
+.employee-overview-summary strong {
+  color: #1e293b;
+  margin-left: 5px;
+}
+
+.employee-overview-table-wrapper {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.employee-overview-table {
+  width: 100%;
+  border-collapse: collapse;
+  min-width: 850px;
+}
+
+.employee-overview-table thead {
+  background-color: #f8fafc;
+}
+
+.employee-overview-table th {
+  padding: 14px 16px;
+  text-align: left;
+  font-size: 13px;
+  font-weight: 600;
+  color: #64748b;
+  border-bottom: 1px solid #e2e8f0;
+  white-space: nowrap;
+}
+
+.employee-overview-table td {
+  padding: 14px 16px;
+  font-size: 13px;
+  color: #334155;
+  border-bottom: 1px solid #f1f5f9;
+  white-space: nowrap;
+}
+
+.employee-overview-table tbody tr:hover {
+  background-color: #f8fafc;
+}
+
+.employee-status {
+  display: inline-block;
+  padding: 5px 10px;
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: capitalize;
+}
+
+.employee-status.active {
+  background-color: #dcfce7;
+  color: #15803d;
+}
+
+.employee-status.inactive {
+  background-color: #fee2e2;
+  color: #dc2626;
+}
+.chart-bar.present {
+  background-color: #10b981;
+}
+
+.chart-bar.half-day {
+  background-color: #f59e0b;
+}
+
+.chart-bar.absent {
+  background-color: #ef4444;
+}
+
+.chart-bar.no-record {
+  background-color: #d1d5db;
+}
+/* My Activity Pagination Footer */
+.activity-pagination-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  width: 100%;
+  padding: 20px 10px;
+  gap: 20px;
+}
+
+.activity-pagination-info {
+  flex: 1;
+  text-align: left;
+  font-size: 13px;
+  color: #64748b;
+  white-space: nowrap;
+}
+
+.activity-pagination-controls {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-shrink: 0;
+}
+
+/* Responsive */
+@media (max-width: 600px) {
+  .activity-pagination-footer {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .activity-pagination-controls {
+    width: 100%;
+    justify-content: flex-start;
+  }
+}
